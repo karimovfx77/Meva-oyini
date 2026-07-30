@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Meva Portlatish O'yini</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; touch-action: manipulation; }
+        body { background: #1a1a2e; color: #fff; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; overflow: hidden; }
+        #game-container { position: relative; width: 100%; max-width: 380px; height: 90vh; background: #16213e; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; flex-direction: column; overflow: hidden; }
+        .header { display: flex; justify-content: space-between; padding: 15px 20px; background: rgba(0,0,0,0.2); font-size: 18px; font-weight: bold; color: #e94560; }
+        canvas { background: #0f3460; flex-grow: 1; width: 100%; }
+        .controls { padding: 10px; text-align: center; font-size: 12px; color: #8d99ae; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="header">
+        <span>Ochko: <span id="score">0</span></span>
+        <span>🍓 Bubble Game</span>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+    <div class="controls">Ekranni bosing va otish uchun mo'ljal oling!</div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+
+function resizeCanvas() {
+    canvas.width = canvas.parentElement.clientWidth;
+    canvas.height = canvas.parentElement.clientHeight - 80;
+}
+resizeCanvas();
+
+const fruits = ['🍎', '🍌', '🍇', '🍊', '🍓'];
+const radius = 20;
+let score = 0;
+
+let shooter = {
+    x: canvas.width / 2,
+    y: canvas.height - 40,
+    fruit: getRandomFruit()
+};
+
+let bullets = [];
+let grid = [];
+
+function getRandomFruit() {
+    return fruits[Math.floor(Math.random() * fruits.length)];
+}
+
+// Boshlang'ich mevalarni joylash
+for(let r = 0; r < 4; r++) {
+    grid[r] = [];
+    for(let c = 0; c < Math.floor(canvas.width / (radius * 2)); c++) {
+        grid[r][c] = {
+            x: c * (radius * 2) + radius + (r % 2 === 1 ? radius : 0),
+            y: r * (radius * 2) + radius + 20,
+            fruit: getRandomFruit()
+        };
+    }
+}
+
+canvas.addEventListener('click', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+    
+    const angle = Math.atan2(clickY - shooter.y, clickX - shooter.x);
+    const speed = 12;
+    
+    bullets.push({
+        x: shooter.x,
+        y: shooter.y,
+        dx: Math.cos(angle) * speed,
+        dy: Math.sin(angle) * speed,
+        fruit: shooter.fruit
+    });
+    
+    shooter.fruit = getRandomFruit();
+});
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // Otuvchi meva
+    ctx.font = '28px Serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(shooter.fruit, shooter.x, shooter.y);
+    
+    // Grid mevalari
+    for(let r = 0; r < grid.length; r++) {
+        for(let c = 0; c < grid[r].length; c++) {
+            let item = grid[r][c];
+            if(item) {
+                ctx.fillText(item.fruit, item.x, item.y);
+            }
+        }
+    }
+    
+    // Otilgan mevalar
+    bullets.forEach((b, index) => {
+        b.x += b.dx;
+        b.y += b.dy;
+        ctx.fillText(b.fruit, b.x, b.y);
+        
+        // Devordan qaytish
+        if(b.x - radius < 0 || b.x + radius > canvas.width) b.dx *= -1;
+        
+        // Yuqoriga tegsa
+        if(b.y - radius < 0) {
+            score += 10;
+            scoreEl.innerText = score;
+            bullets.splice(index, 1);
+        }
+    });
+    
+    requestAnimationFrame(draw);
+}
+
+draw();
+</script>
+
+</body>
+</html>
